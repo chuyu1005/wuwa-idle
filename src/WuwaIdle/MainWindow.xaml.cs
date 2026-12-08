@@ -197,6 +197,9 @@ public partial class MainWindow : Window
         CountText.Text = $"{_engine.SentInSession} / {_engine.SentTotal}";
     }
 
+    /// <summary>供 App 在启动阶段写入系统级提示（例如热键注册失败）。</summary>
+    public void AppendSystemLog(string message) => Log(message);
+
     private void Log(string message)
     {
         if (!Dispatcher.CheckAccess())

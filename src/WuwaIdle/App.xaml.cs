@@ -21,6 +21,7 @@ public partial class App : Application
     private MainWindow _mainWindow = null!;
     private Forms.NotifyIcon _tray = null!;
     private HwndSource? _hotKeySource;
+    private bool _hotKeyRegistered;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -42,6 +43,12 @@ public partial class App : Application
 
         _mainWindow = new MainWindow(_engine, _configStore, _config);
         _mainWindow.Show();
+
+        if (!_hotKeyRegistered)
+        {
+            _mainWindow.AppendSystemLog(
+                "全局热键 Ctrl+Alt+F 注册失败（可能已被其他程序占用）。请改用界面按钮或托盘菜单。");
+        }
     }
 
     private void SetupTray()
@@ -80,7 +87,7 @@ public partial class App : Application
         _hotKeySource = new HwndSource(parameters);
         _hotKeySource.AddHook(HotKeyWndProc);
 
-        NativeMethods.RegisterHotKey(
+        _hotKeyRegistered = NativeMethods.RegisterHotKey(
             _hotKeySource.Handle, HotKeyId, HotKeyModifiers, HotKeyVirtualKey);
     }
 
