@@ -12,7 +12,7 @@ namespace WuwaIdle.Services;
 /// 不带该标志的事件视为“用户正在使用电脑”，据此事先让路。
 /// 钩子必须安装在有消息泵的线程上，因此请在 UI 线程调用 Start()。
 /// </summary>
-public sealed class ActivityMonitor : IDisposable
+public sealed class ActivityMonitor : IActivitySource, IDisposable
 {
     // 委托必须保持强引用，否则会被 GC 回收导致钩子回调崩溃
     private readonly NativeMethods.LowLevelProc _keyboardProc;

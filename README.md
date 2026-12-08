@@ -1,5 +1,8 @@
 # WuwaIdle · 鸣潮挂机助手
 
+[![build](https://github.com/chuyu1005/wuwa-idle/actions/workflows/build.yml/badge.svg)](https://github.com/chuyu1005/wuwa-idle/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > **非官方同人工具**，与库洛游戏（KURO GAMES）及《Wuwa Tappo》官方无关。
 > 本项目不读取、不修改任何游戏数据，只做一件事：按随机节奏向系统注入按键。
 
@@ -105,14 +108,38 @@ src/WuwaIdle/
 ├─ Models/
 │  └─ AppConfig.cs          # 配置模型
 ├─ Services/
-│  ├─ InputSimulator.cs     # 按键注入封装
-│  ├─ ActivityMonitor.cs    # 全局钩子，区分真实/注入输入
+│  ├─ IKeySender.cs         # 按键发送抽象
+│  ├─ IActivitySource.cs    # 真实输入来源抽象
+│  ├─ IDelayScheduler.cs    # 延时抽象
+│  ├─ Schedule.cs           # 调度决策（纯函数，无状态无 I/O）
+│  ├─ InputSimulator.cs     # IKeySender 的 SendInput 实现
+│  ├─ ActivityMonitor.cs    # IActivitySource 的全局钩子实现
 │  ├─ IdleEngine.cs         # 调度核心：随机间隔、配额、暂停
 │  ├─ ConfigStore.cs        # 配置读写
 │  └─ AutoStart.cs          # 注册表自启
 ├─ App.xaml(.cs)            # 托盘、全局热键、应用生命周期
 └─ MainWindow.xaml(.cs)     # 主界面
+
+tests/WuwaIdle.Tests/       # xUnit 单元测试
+.github/workflows/build.yml # CI：构建 + 测试
 ```
+
+---
+
+## 测试
+
+```bash
+dotnet test
+```
+
+覆盖两类：
+
+- **`Schedule` 纯函数**：暂停判定、会话配额判定、随机间隔的边界与非法区间
+- **`IdleEngine` 状态机**：达到目标自动停止、用户活跃时暂停、停止后不再发送、
+  重复 `Start()` 无副作用
+
+`IdleEngine` 的三个依赖（`IActivitySource` / `IKeySender` / `IDelayScheduler`）全部通过
+接口注入，测试用假实现替换，因此**不依赖真实键盘钩子和真实计时器**，整个测试套件在 0.5 秒内跑完。
 
 ---
 

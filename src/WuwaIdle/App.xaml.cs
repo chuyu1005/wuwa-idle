@@ -36,7 +36,7 @@ public partial class App : Application
         _activity = new ActivityMonitor();
         _activity.Start();
 
-        _engine = new IdleEngine(_activity, _config);
+        _engine = new IdleEngine(_activity, new InputSimulator(), _config);
 
         SetupTray();
         SetupHotKey();

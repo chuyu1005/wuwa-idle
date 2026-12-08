@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.InteropServices;
 using WuwaIdle.Interop;
 
@@ -8,13 +7,10 @@ namespace WuwaIdle.Services;
 /// 通过 SendInput 向系统输入队列注入按键。
 /// 注入的事件同样会被全局低级钩子看到，因此会被目标程序计数。
 /// </summary>
-public static class InputSimulator
+public sealed class InputSimulator : IKeySender
 {
-    /// <summary>
-    /// 发送一次“按下 + 抬起”。
-    /// </summary>
-    /// <param name="virtualKey">虚拟键码，默认使用 F24 (0x87) 这类绝大多数程序会忽略的键。</param>
-    public static bool SendKeyPress(ushort virtualKey)
+    /// <inheritdoc />
+    public bool SendKeyPress(ushort virtualKey)
     {
         var inputs = new NativeMethods.INPUT[2];
 

@@ -19,21 +19,32 @@ public enum EngineState
 ///   - 间隔随机化（Min ~ Max），避免固定节拍
 ///   - 检测到真实键鼠输入后让路，避免往用户正在输入的窗口里打字
 ///   - 达到会话目标后自动停止
+///
+/// 依赖全部通过接口注入，因此可以在不触碰 Win32 的前提下做单元测试。
 /// </summary>
 public sealed class IdleEngine : IDisposable
 {
-    private readonly ActivityMonitor _activity;
+    private readonly IActivitySource _activity;
+    private readonly IKeySender _keySender;
+    private readonly IDelayScheduler _delay;
     private readonly object _sync = new();
+    private readonly Random _random = new();
 
     private CancellationTokenSource? _cts;
     private Task? _loop;
     private int _sentInSession;
     private long _sentTotal;
 
-    public IdleEngine(ActivityMonitor activity, AppConfig config)
+    public IdleEngine(
+        IActivitySource activity,
+        IKeySender keySender,
+        AppConfig config,
+        IDelayScheduler? delayScheduler = null)
     {
-        _activity = activity;
-        Config = config;
+        _activity = activity ?? throw new ArgumentNullException(nameof(activity));
+        _keySender = keySender ?? throw new ArgumentNullException(nameof(keySender));
+        Config = config ?? throw new ArgumentNullException(nameof(config));
+        _delay = delayScheduler ?? new RealDelayScheduler();
     }
 
     /// <summary>运行时可直接修改，下一轮循环生效。</summary>
@@ -100,8 +111,6 @@ public sealed class IdleEngine : IDisposable
 
     private async Task RunAsync(CancellationToken token)
     {
-        var random = new Random();
-
         try
         {
             while (!token.IsCancellationRequested)
@@ -109,10 +118,10 @@ public sealed class IdleEngine : IDisposable
                 AppConfig config = Config;
 
                 // 用户正在操作电脑时让路
-                if (_activity.IdleFor < TimeSpan.FromSeconds(config.PauseAfterUserInputSeconds))
+                if (Schedule.ShouldPause(_activity.IdleFor, config.PauseAfterUserInputSeconds))
                 {
                     SetState(EngineState.WaitingForUser);
-                    await Task.Delay(300, token).ConfigureAwait(false);
+                    await _delay.DelayAsync(300, token).ConfigureAwait(false);
                     continue;
                 }
 
@@ -120,13 +129,13 @@ public sealed class IdleEngine : IDisposable
                     SetState(EngineState.Running);
 
                 // 达到会话目标
-                if (config.SessionTarget > 0 && SentInSession >= config.SessionTarget)
+                if (Schedule.IsSessionComplete(SentInSession, config.SessionTarget))
                 {
                     Stop();
                     return;
                 }
 
-                if (InputSimulator.SendKeyPress(config.VirtualKey))
+                if (_keySender.SendKeyPress(config.VirtualKey))
                 {
                     int sent;
                     lock (_sync)
@@ -139,9 +148,8 @@ public sealed class IdleEngine : IDisposable
                     Sent?.Invoke(sent);
                 }
 
-                int min = Math.Max(50, config.MinIntervalMs);
-                int max = Math.Max(min + 1, config.MaxIntervalMs);
-                await Task.Delay(random.Next(min, max), token).ConfigureAwait(false);
+                int wait = Schedule.NextIntervalMs(config.MinIntervalMs, config.MaxIntervalMs, _random);
+                await _delay.DelayAsync(wait, token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -167,6 +175,5 @@ public sealed class IdleEngine : IDisposable
     public void Dispose()
     {
         Stop();
-        _cts?.Dispose();
     }
 }
