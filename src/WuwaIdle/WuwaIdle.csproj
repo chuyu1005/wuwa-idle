@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>WuwaIdle</AssemblyName>
+    <RootNamespace>WuwaIdle</RootNamespace>
+    <Version>0.1.0</Version>
+    <AssemblyTitle>WuwaIdle</AssemblyTitle>
+    <Product>WuwaIdle</Product>
+    <Description>鸣潮挂机助手 - 非官方同人工具</Description>
+  </PropertyGroup>
+
+</Project>
