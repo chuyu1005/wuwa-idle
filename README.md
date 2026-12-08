@@ -70,8 +70,8 @@ cd wuwa-idle
 # 开发运行
 dotnet run --project src/WuwaIdle
 
-# 发布单文件 exe（推荐日常使用）
-dotnet publish src/WuwaIdle -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+# 发布（推荐日常使用）
+dotnet publish src/WuwaIdle -c Release -r win-x64 --self-contained false -p:PublishSingleFile=false
 ```
 
 产物在 `src/WuwaIdle/bin/Release/net8.0-windows/win-x64/publish/`。
@@ -120,6 +120,10 @@ src/WuwaIdle/
 - **锁屏 / 睡眠时不生效**：锁屏后输入会被送往安全桌面，用户桌面的钩子收不到；睡眠时进程被挂起
 - **不保证目标应用一定计数**：是否符合预期取决于对方是否过滤注入事件。本项目在《Wuwa Tappo》上验证有效
 - 未做 MVVM 重构，界面逻辑在 code-behind 中
+- **单文件打包可能被安全软件误杀**：使用 `-p:PublishSingleFile=true` 产出的 exe 带有
+  「自解压 + 注入按键 + 写启动项」的组合特征，容易被 360 等国产安全软件判定为可疑程序并删除。
+  默认改用多文件发布（`PublishSingleFile=false`），实测可通过。首次运行如被拦截，
+  请将该目录加入安全软件白名单。
 
 ## 免责声明
 
