@@ -141,6 +141,9 @@ dotnet test
 `IdleEngine` 的三个依赖（`IActivitySource` / `IKeySender` / `IDelayScheduler`）全部通过
 接口注入，测试用假实现替换，因此**不依赖真实键盘钩子和真实计时器**，整个测试套件在 0.5 秒内跑完。
 
+> 边界说明：Win32 层（`InputSimulator`、`ActivityMonitor`）不纳入单元测试——
+> 它们的行为取决于真实输入栈，只能在真机上验证。测试覆盖的是它们之上的决策逻辑。
+
 ---
 
 ## 已知限制
